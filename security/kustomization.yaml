@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: gitea
+
+resources:
+  - quota.yaml
+  - networkpolicies.yaml
+  - rbac.yaml
+  # Challenge M3: add your admission policy files here.

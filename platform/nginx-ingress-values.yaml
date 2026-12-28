@@ -1,0 +1,58 @@
+# F5 NGINX Ingress Controller (chart: oci://ghcr.io/nginx/charts/nginx-ingress)
+# Two replicas, never on the same node, reachable through fixed NodePorts
+# that kind maps to the laptop (see cluster/kind.yaml).
+controller:
+  kind: deployment
+  replicaCount: 2
+
+  ingressClass:
+    name: nginx
+    create: true
+    setAsDefaultIngress: true
+
+  # Certificate for requests whose host matches no Ingress (created by bootstrap.sh).
+  defaultTLS:
+    secret: ingress/default-server-tls
+
+  # Raw TCP listener for Git over SSH, used by the TransportServer in apps/gitea/ingress.yaml.
+  enableCustomResources: true
+  globalConfiguration:
+    create: true
+    spec:
+      listeners:
+        - name: ssh
+          port: 2222
+          protocol: TCP
+
+  service:
+    type: NodePort
+    httpPort:
+      nodePort: 30080
+    httpsPort:
+      nodePort: 30443
+    customPorts:
+      - name: ssh
+        port: 2222
+        targetPort: 2222
+        protocol: TCP
+        nodePort: 30022
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: nginx-ingress
+
+  # Only two workers exist and one is reserved for data, so the ingress
+  # controller must tolerate that taint to place its second replica.
+  tolerations: []

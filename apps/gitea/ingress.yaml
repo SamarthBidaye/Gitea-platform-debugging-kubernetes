@@ -1,0 +1,43 @@
+# HTTPS for the web UI and API. NGINX redirects plain HTTP to HTTPS for any
+# Ingress that has a tls section (the controller's ssl-redirect default).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gitea
+  annotations:
+    nginx.org/client-max-body-size: "512m"     # large git pushes over HTTPS
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - git.local
+      secretName: git-local-tls
+  rules:
+    - host: git.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gitea-http
+                port:
+                  number: 3000
+---
+# Git over SSH is raw TCP, which the Ingress API cannot express.
+# NGINX's TransportServer CRD routes the "ssh" listener (defined in the controller's
+# GlobalConfiguration, platform/nginx-ingress-values.yaml) to Gitea.
+apiVersion: k8s.nginx.org/v1
+kind: TransportServer
+metadata:
+  name: gitea-ssh
+spec:
+  listener:
+    name: ssh
+    protocol: TCP
+  upstreams:
+    - name: gitea-ssh
+      service: gitea-ssh
+      port: 2222
+  action:
+    pass: gitea-ssh

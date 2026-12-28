@@ -1,0 +1,83 @@
+# Database backup: pg_dump every 6 hours into a dedicated volume, keeping 3 days.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gitea-backup
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gitea-backups
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: gitea-db-backup
+spec:
+  schedule: "0 */6 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: gitea-backup
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: gitea-backup
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 70
+            runAsGroup: 70
+            fsGroup: 70
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: pg-dump
+              image: postgres:17.6-alpine
+              command: ["sh", "/scripts/backup.sh"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+                - name: credentials
+                  mountPath: /run/secrets/postgres
+                  readOnly: true
+                - name: script                # one file from the ConfigMap, via subPath
+                  mountPath: /scripts/backup.sh
+                  subPath: backup.sh
+                  readOnly: true
+          volumes:
+            - name: script
+              configMap:
+                name: backup-script
+            - name: backups
+              persistentVolumeClaim:
+                claimName: gitea-backups
+            - name: credentials
+              secret:
+                secretName: postgres-auth
+                defaultMode: 0440

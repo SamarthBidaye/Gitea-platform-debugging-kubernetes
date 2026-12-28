@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gitea
+  labels:
+    # Pod Security Admission: every pod in this namespace must meet "restricted".
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    # Namespaces carrying this label are covered by the admission policy (challenge M3).
+    lab.platform/policy: strict

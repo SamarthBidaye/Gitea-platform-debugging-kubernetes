@@ -1,0 +1,52 @@
+# kube-prometheus-stack (chart: prometheus-community/kube-prometheus-stack)
+# Sized for a laptop. Control-plane scrape targets are disabled because kind binds
+# them to localhost; the separate control-plane lab covers them.
+
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    # Select ServiceMonitors / PrometheusRules from every namespace, not only
+    # those carrying this Helm release's label.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 400Mi
+      limits:
+        memory: 1Gi
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+
+grafana:
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts:
+      - grafana.local
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - grafana.local
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+nodeExporter:
+  enabled: false        # fails on Docker Desktop (non-shared root mount)
+
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false

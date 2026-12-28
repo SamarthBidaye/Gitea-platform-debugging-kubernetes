@@ -1,0 +1,9 @@
+# metrics-server (chart: metrics-server/metrics-server)
+# kind's kubelets serve self-signed certificates, so TLS verification of the
+# kubelet is skipped here. Acceptable on a laptop cluster only.
+args:
+  - --kubelet-insecure-tls
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi

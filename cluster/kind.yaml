@@ -1,0 +1,25 @@
+# 3-node kind cluster: 1 control plane + 2 workers.
+# kind bootstraps every node with kubeadm, so the control plane runs as static pods,
+# exactly like a kubeadm cluster on VMs.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: gitea-lab
+networking:
+  disableDefaultCNI: true        # Calico is installed by bootstrap.sh
+  podSubnet: 192.168.0.0/16      # Calico's default IP pool
+nodes:
+  - role: control-plane
+    # Laptop ports -> NodePorts of the NGINX ingress controller.
+    extraPortMappings:
+      - containerPort: 30080     # HTTP
+        hostPort: 80
+      - containerPort: 30443     # HTTPS
+        hostPort: 443
+      - containerPort: 30022     # Git over SSH
+        hostPort: 2222
+  - role: worker
+    labels:
+      tier: app
+  - role: worker
+    labels:
+      tier: data                 # tainted dedicated=data:NoSchedule by bootstrap.sh
