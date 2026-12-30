@@ -1,19 +1,22 @@
-# T00 — <short title>
+# T01 — <PostgreSQL crash>
 
-**Ticket:** T00
-**Status:** resolved
+**Ticket:** T01
+**Status:** Inprogress
 **Time to resolve:** <hh:mm>
 
 ## Symptom
 
-What a user or `verify.sh` saw. Quote the exact error.
+PostgreSQL crashes on first start (CrashLoopBackOff) and never initialises the database.
 
 ## Diagnosis
 
 The commands you ran, in order, and what each one told you. Include dead ends.
 
-```bash
-kubectl ...
+```
+
+kubectl get all -n gitea    ( Get all the gitea namespace contents )
+kubectl get pods -n gitea
+
 ```
 
 ## Root cause

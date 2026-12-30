@@ -15,7 +15,7 @@ metadata:
 spec:
   clusterIP: None                     # headless: DNS returns the pod IP
   selector:
-    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/name: postgres
   ports:
     - name: postgres
       port: 5432
@@ -106,7 +106,7 @@ spec:
             - name: data
               mountPath: /var/lib/postgresql/data
             - name: credentials
-              mountPath: /run/secrets/postgres
+              mountPath: /run/secrets
               readOnly: true
             - name: run
               mountPath: /var/run/postgresql
@@ -118,7 +118,7 @@ spec:
             - name: DATA_SOURCE_USER
               value: gitea
             - name: DATA_SOURCE_PASS_FILE
-              value: /run/secrets/postgres/password
+              value: /run/secrets/postgres/pass
           ports:
             - name: metrics
               containerPort: 9187
@@ -137,13 +137,16 @@ spec:
               drop: ["ALL"]
           volumeMounts:
             - name: credentials
-              mountPath: /run/secrets/postgres
+              mountPath: /run/secrets
               readOnly: true
       volumes:
         - name: credentials
           secret:
             secretName: postgres-auth
             defaultMode: 0440
+            items:
+              - key: password
+                path: postgres/pass
         - name: run
           emptyDir: {}
   volumeClaimTemplates:
